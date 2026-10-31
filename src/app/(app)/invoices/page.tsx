@@ -1,4 +1,4 @@
-import { getMyAccountView, listInvoicesView } from "@/lib/api/server";
+import { requireAccountView, listInvoicesView } from "@/lib/api/server";
 import { StatusBadge } from "@/components/StatusBadge";
 import { markInvoicePaidAction } from "./actions";
 import { formatCents, formatDate } from "@/lib/format";
@@ -6,8 +6,8 @@ import { formatCents, formatDate } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function InvoicesPage() {
-  const account = await getMyAccountView();
-  const invoices = await listInvoicesView(account!.id);
+  const account = await requireAccountView();
+  const invoices = await listInvoicesView(account.id);
 
   return (
     <div className="space-y-4">
@@ -42,7 +42,7 @@ export default async function InvoicesPage() {
                     <StatusBadge status={i.status} />
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCents(i.total_cents, account!.currency)}
+                    {formatCents(i.total_cents, account.currency)}
                   </td>
                   <td className="px-3 py-2 text-slate-500">{formatDate(i.due_date)}</td>
                   <td className="px-3 py-2 text-right">

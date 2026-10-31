@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDashboardView, getMyAccountView } from "@/lib/api/server";
+import { getDashboardView, requireAccountView } from "@/lib/api/server";
 import { StatCard } from "@/components/StatCard";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatCents, formatDate } from "@/lib/format";
@@ -7,8 +7,8 @@ import { formatCents, formatDate } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const account = await getMyAccountView();
-  const dash = await getDashboardView(account!.id);
+  const account = await requireAccountView();
+  const dash = await getDashboardView(account.id);
 
   return (
     <div className="space-y-6">

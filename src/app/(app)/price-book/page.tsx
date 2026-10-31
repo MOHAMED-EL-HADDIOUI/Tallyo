@@ -1,4 +1,4 @@
-import { getMyAccountView, listPriceItemsView } from "@/lib/api/server";
+import { requireAccountView, listPriceItemsView } from "@/lib/api/server";
 import { PriceBookTools } from "@/components/PriceBookTools";
 import { togglePriceItemActiveAction } from "./actions";
 import { formatCents } from "@/lib/format";
@@ -6,8 +6,8 @@ import { formatCents } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function PriceBookPage() {
-  const account = await getMyAccountView();
-  const items = await listPriceItemsView(account!.id);
+  const account = await requireAccountView();
+  const items = await listPriceItemsView(account.id);
 
   return (
     <div className="space-y-4">
@@ -50,9 +50,9 @@ export default async function PriceBookPage() {
                   <td className="px-3 py-2">{i.category ?? "—"}</td>
                   <td className="px-3 py-2">{i.unit}</td>
                   <td className="px-3 py-2 text-right tabular-nums">
-                    {i.unit_cost_cents === null ? "—" : formatCents(i.unit_cost_cents, account!.currency)}
+                    {i.unit_cost_cents === null ? "—" : formatCents(i.unit_cost_cents, account.currency)}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCents(i.unit_price_cents, account!.currency)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{formatCents(i.unit_price_cents, account.currency)}</td>
                   <td className="px-3 py-2">
                     <form action={togglePriceItemActiveAction}>
                       <input type="hidden" name="id" value={i.id} />

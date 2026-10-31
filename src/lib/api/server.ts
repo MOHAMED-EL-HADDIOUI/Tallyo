@@ -1,4 +1,5 @@
 import "server-only";
+import { redirect } from "next/navigation";
 /**
  * Approved server-side API client for server-rendered pages (the frontend's
  * only way to read data). Pages import this module — never services or the DAL.
@@ -31,6 +32,13 @@ export async function getMyAccountView() {
   const ctx = await getRequestContext();
   if (!ctx) return null;
   return accountsService.getMyAccount(ctx.client, ctx.user.id);
+}
+
+/** Like getMyAccountView, but redirects instead of returning null (for (app) pages). */
+export async function requireAccountView() {
+  const account = await getMyAccountView();
+  if (!account) redirect("/onboarding");
+  return account;
 }
 
 export async function getDashboardView(accountId: string) {

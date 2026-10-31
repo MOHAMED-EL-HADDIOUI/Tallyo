@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { getMyAccountView, listEstimatesView } from "@/lib/api/server";
+import { requireAccountView, listEstimatesView } from "@/lib/api/server";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatCents, formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function EstimatesPage() {
-  const account = await getMyAccountView();
-  const estimates = await listEstimatesView(account!.id);
+  const account = await requireAccountView();
+  const estimates = await listEstimatesView(account.id);
 
   return (
     <div className="space-y-4">

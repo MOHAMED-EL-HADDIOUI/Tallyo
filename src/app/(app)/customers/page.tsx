@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { getMyAccountView, listCustomersView } from "@/lib/api/server";
+import { requireAccountView, listCustomersView } from "@/lib/api/server";
 import { deleteCustomerAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function CustomersPage() {
-  const account = await getMyAccountView();
-  const customers = await listCustomersView(account!.id);
+  const account = await requireAccountView();
+  const customers = await listCustomersView(account.id);
 
   return (
     <div className="space-y-4">
