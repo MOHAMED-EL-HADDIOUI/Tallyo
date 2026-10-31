@@ -88,6 +88,7 @@ npm run build                                # production build
 npx supabase start                           # local Supabase stack (Docker)
 npx supabase db push                         # apply migrations to the linked project
 npx supabase migration new <name>            # new migration
+NODE_OPTIONS="--conditions=react-server" npx tsx scripts/e2e-local.ts   # full E2E on local stack
 npm run evals                                # AI golden-set evals (needs evals/golden.jsonl + API key)
 # stripe listen --forward-to localhost:3000/api/webhooks/stripe   # local webhook testing
 ```
@@ -108,6 +109,32 @@ npm run evals                                # AI golden-set evals (needs evals/
 
 Run `supabase/tests/rls_isolation.sql` in the SQL editor with two real user UUIDs —
 account B must return 0 rows for account A.
+
+Fully automated alternative (local stack, two real tenants, full quote-to-cash flow):
+
+```bash
+npx supabase start                 # Docker; applies supabase/migrations automatically
+npx supabase status                # copy the local keys into .env.local
+NODE_OPTIONS="--conditions=react-server" npx tsx scripts/e2e-local.ts
+```
+
+`scripts/e2e-local.ts` signs up two users, creates two accounts, and asserts:
+totals math (subtotal/tax/total/deposit), send-blocked-until-priced, draft lock after
+send, public proposal view (token lookup, no tenant fields leaked), **RLS isolation**
+(B reads 0 of A's rows, B's insert/update into A fails), public accept → invoice,
+manual payment → paid, idempotent accept, decline flow, audit trail, keep-alive ping.
+The AI-draft check runs only when a real `ANTHROPIC_API_KEY` is present.
+
+## Name & domain check (RDAP/npm, 2026-10-31 — re-verify before buying)
+
+| Asset | Status |
+|---|---|
+| tallyo.com | **TAKEN** — registered 2010-11-08, expires 2027-11-08 (RDAP) |
+| tallyo.app / tallyo.dev | **TAKEN** (RDAP active) |
+| tallyo.io | **AVAILABLE** (RDAP 404) |
+| get-tallyo.com / trytallyo.com | **AVAILABLE** (RDAP 404) |
+| npm package `tallyo` | **AVAILABLE** (registry 404) |
+| USPTO/WIPO trademark "TALLYO" | **NOT checked here** — run TESS/Brand DB search manually; note proximity to "Tally" accounting software (Tally Solutions) |
 
 ## Not in v1
 
