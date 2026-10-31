@@ -1,0 +1,24 @@
+name: weekly-db-backup
+# Supabase Free has NO automatic backups and pauses after 7 idle days.
+# Until Pro, run your own encrypted backup — and test a restore at least once.
+on:
+  schedule:
+    - cron: "0 3 * * 0"   # Sundays 03:00 UTC
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Postgres client
+        # Match the major version of your Supabase project (Settings -> Infrastructure).
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Dump and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}          # use the SESSION POOLER string (IPv4-compatible)
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          pg_dump "$DB_URL" --no-owner --no-privileges --schema=public \
+            | gzip \
+            | openssl enc -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE -out backup.sql.gz.enc
+      - uses: actions/upload-artifact@v4
+        with: { name: db-backup, path: backup.sql.gz.enc, retention-days: 30 }
