@@ -6,6 +6,7 @@ import * as aiRunsRepo from "@/lib/dal/aiRuns.repo";
 import * as auditRepo from "@/lib/dal/audit.repo";
 import { AiDraftOutput, type DraftRequestBody } from "@/lib/contracts";
 import { draftEstimate } from "@/lib/infra/llm";
+import { track } from "@/lib/infra/analytics";
 import { mapAiLines, previewTotals } from "./aiDraftMapper";
 import { badRequest, tooManyRequests, upstream } from "./errors";
 
@@ -131,6 +132,13 @@ export async function createDraftFromNotes(
     entity_id: estimate.id,
     action: "ai_draft_created",
     diff: { lines: lines.length, unpriced: lines.filter((l) => l.unitPriceCents === null).length },
+  });
+  track(userId, "ai_draft_requested", {
+    account_id: accountId,
+    estimate_id: estimate.id,
+    lines: lines.length,
+    unpriced: lines.filter((l) => l.unitPriceCents === null).length,
+    latency_ms: Date.now() - t0,
   });
 
   return {

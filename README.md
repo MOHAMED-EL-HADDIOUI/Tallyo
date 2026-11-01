@@ -95,15 +95,17 @@ npm run evals                                # AI golden-set evals (needs evals/
 
 ## Security checklist (see plan §11.1)
 
-- [ ] RLS on every table; Supabase Advisors clean
-- [ ] `SUPABASE_SECRET_KEY` server-only (never in client bundles)
-- [ ] `auth.getUser()` on every authenticated route/action
-- [ ] Zod validation on all inputs; AI output validated + ID allow-listed
-- [ ] Proposal route: 192-bit token, expiry, rate limiting, no internal fields
-- [ ] Stripe webhook: signature verified, idempotent (`stripe_payment_intent_id` unique)
-- [ ] Security headers in `next.config.ts`; private storage bucket + signed URLs
-- [ ] Per-account AI quota (`AI_DAILY_LIMIT_PER_ACCOUNT`)
-- [ ] 2FA on GitHub/Vercel/Supabase/Stripe/registrar; Dependabot + `npm audit` in CI
+- [x] RLS on every table (`supabase/migrations/0001_init.sql`) · [ ] Supabase Advisors clean (manual: dashboard → Advisors)
+- [x] `SUPABASE_SECRET_KEY` server-only (never in client bundles)
+- [x] `auth.getUser()` on every authenticated route/action
+- [x] Zod validation on all inputs; AI output validated + ID allow-listed
+- [x] Proposal route: 192-bit token, expiry, in-memory rate limiting (`src/lib/api/ratelimit.ts`), no internal fields
+- [x] Stripe webhook: signature verified, idempotent (`stripe_payment_intent_id` unique)
+- [x] Security headers incl. CSP in `next.config.ts`; private storage bucket + signed URLs
+- [x] Per-account AI quota (`AI_DAILY_LIMIT_PER_ACCOUNT`)
+- [x] Dependabot (`.github/dependabot.yml`) + `npm audit` in CI · [ ] 2FA on GitHub/Vercel/Supabase/Stripe/registrar (manual, per account)
+- [x] PWA: `public/manifest.webmanifest` + icons + `public/sw.js`; unsent estimate drafts persist in localStorage (`NewEstimateForm`)
+- [ ] Sentry error reporting (needs a DSN — wire `@sentry/nextjs` when you create the project)
 
 ## Testing RLS isolation (before any customer data)
 

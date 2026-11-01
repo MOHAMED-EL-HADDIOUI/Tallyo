@@ -1,7 +1,25 @@
 import type { NextConfig } from "next";
 import { fileURLToPath } from "node:url";
 
+// CSP: tight, but allows the inline styles Next/Tailwind and signed-URL images need.
+// 'unsafe-eval' only in dev (webpack HMR); img/connect allow Supabase signed URLs,
+// Resend, Anthropic and PostHog. script-src keeps 'unsafe-inline' because Next.js
+// App Router injects a small inline bootstrap for hydration.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.resend.com https://api.anthropic.com https://*.posthog.com https://*.ingest.posthog.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

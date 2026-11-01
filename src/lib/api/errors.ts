@@ -1,5 +1,6 @@
 import { ServiceError } from "@/lib/services/errors";
 import { DalError } from "@/lib/dal/errors";
+import { RateLimitError } from "./ratelimit";
 
 /** API-layer error with an HTTP status. */
 export class ApiError extends Error {
@@ -15,7 +16,7 @@ export const unauthorized = () => new ApiError(401, "Unauthorized");
 
 /** Maps any layer error to an HTTP response. Never leaks internals. */
 export function toErrorResponse(e: unknown): Response {
-  if (e instanceof ApiError || e instanceof ServiceError) {
+  if (e instanceof ApiError || e instanceof ServiceError || e instanceof RateLimitError) {
     return Response.json({ error: e.message }, { status: e.status });
   }
   if (e instanceof DalError) {

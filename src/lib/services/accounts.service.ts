@@ -1,13 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as accountsRepo from "@/lib/dal/accounts.repo";
 import type { AccountView, CreateAccountInput, UpdateAccountInput } from "@/lib/contracts";
+import { track } from "@/lib/infra/analytics";
 
 export async function createMyAccount(
   client: SupabaseClient,
   input: CreateAccountInput
 ): Promise<string> {
   // The RPC is security-definer and uses auth.uid(); the caller must be authenticated.
-  return accountsRepo.createAccount(client, { name: input.name, trade: input.trade });
+  const accountId = await accountsRepo.createAccount(client, { name: input.name, trade: input.trade });
+  const uid = (await client.auth.getUser()).data.user?.id ?? accountId;
+  track(uid, "account_created", { account_id: accountId, trade: input.trade });
+  return accountId;
 }
 
 /** Liveness probe for the daily keep-alive cron (dev only, free-tier anti-pause). */

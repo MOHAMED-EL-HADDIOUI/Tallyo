@@ -8,6 +8,7 @@ import type { CreateEmptyEstimateInput, EstimateView, LineInput, SendProposalInp
 import { computeTotals } from "./pricing";
 import { badRequest, conflict, notFound } from "./errors";
 import * as notifications from "./notifications.service";
+import { track } from "@/lib/infra/analytics";
 
 function toView(
   estimate: estimatesRepo.EstimateRow,
@@ -90,6 +91,7 @@ export async function createEmptyEstimate(
     entity_id: estimate.id,
     action: "estimate_created",
   });
+  track(userId, "estimate_created", { account_id: accountId, estimate_id: estimate.id, source: "empty" });
   return { estimateId: estimate.id };
 }
 
@@ -184,6 +186,7 @@ export async function sendProposal(
     action: "proposal_sent",
     diff: { proposal_id: proposal.id },
   });
+  track(userId, "proposal_sent", { account_id: accountId, estimate_id: estimate.id, proposal_id: proposal.id });
 
   const url = `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${proposal.public_token}`;
   if (input.email) {
@@ -264,6 +267,7 @@ export async function acceptProposalPublic(
     action: "proposal_accepted",
     diff: { accepted_name: input.name, invoice_id: invoice.id },
   });
+  track(proposal.account_id, "proposal_accepted", { estimate_id: estimate.id, invoice_id: invoice.id });
   return { alreadyAccepted: false, estimateId: estimate.id };
 }
 

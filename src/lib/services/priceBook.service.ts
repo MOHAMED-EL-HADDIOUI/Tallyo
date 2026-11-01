@@ -4,6 +4,7 @@ import type { CsvImportInput, PriceItemInput } from "@/lib/contracts";
 import { parsePriceBookCsv } from "./csv";
 import { starterPack } from "./starterPacks";
 import { badRequest } from "./errors";
+import { track } from "@/lib/infra/analytics";
 
 export async function listPriceItems(client: SupabaseClient, accountId: string) {
   return priceItemsRepo.listPriceItems(client, accountId);
@@ -37,12 +38,14 @@ export async function importCsv(client: SupabaseClient, accountId: string, input
       unit_price_cents: i.unitPriceCents,
     }))
   );
+  track(accountId, "price_book_imported", { source: "csv", inserted, skipped: errors.length });
   return { inserted, skipped: errors.length, errors };
 }
 
 export async function loadStarterPack(client: SupabaseClient, accountId: string, trade: string) {
   const items = starterPack(trade);
   const inserted = await priceItemsRepo.bulkCreatePriceItems(client, accountId, items);
+  track(accountId, "price_book_imported", { source: "starter_pack", trade, inserted });
   return { inserted };
 }
 

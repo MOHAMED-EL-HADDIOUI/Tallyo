@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import * as proposalsRepo from "@/lib/dal/proposals.repo";
 import * as accountsRepo from "@/lib/dal/accounts.repo";
 import type { ProposalPublicView } from "@/lib/contracts";
+import { track } from "@/lib/infra/analytics";
 
 /**
  * Public (customer-facing) proposal view. Uses the admin client (token lookup)
@@ -20,6 +21,7 @@ export async function getPublicProposalView(
   } catch {
     // viewing must never break the page
   }
+  track(token, "proposal_viewed", { account_id: proposal.account_id });
 
   const estimate = proposal.estimate;
   const account = await accountsRepo.getAccount(adminClient, proposal.account_id);

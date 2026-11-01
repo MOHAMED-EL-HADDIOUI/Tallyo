@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getPublicProposalView } from "@/lib/api/server";
+import { RateLimitError } from "@/lib/api/ratelimit";
 import { ProposalActions } from "@/components/ProposalActions";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatCents, formatDate } from "@/lib/format";
@@ -16,7 +18,21 @@ export default async function ProposalPage({
 }) {
   const { token } = await params;
   const { paid } = await searchParams;
-  const view = await getPublicProposalView(token);
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || "";
+  let view;
+  try {
+    view = await getPublicProposalView(token, ip || undefined);
+  } catch (e) {
+    if (e instanceof RateLimitError) {
+      return (
+        <main className="mx-auto min-h-screen max-w-2xl p-4 sm:p-8">
+          <p className="text-sm text-amber-600">Too many requests — please wait a minute and open the link again.</p>
+        </main>
+      );
+    }
+    throw e;
+  }
   if (!view || !view.found) notFound();
 
   const open = view.status === "sent" && !view.expired;

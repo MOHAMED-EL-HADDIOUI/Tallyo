@@ -1,12 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { postDraftEstimate } from "@/lib/api/client";
 import { createEmptyEstimateAction } from "@/app/(app)/estimates/actions";
 import { VoiceInput } from "./VoiceInput";
 
 type CustomerOption = { id: string; name: string };
+
+// Offline-first (plan §4.6): the unsent form is mirrored to localStorage on every
+// keystroke, so a failed save or a dropped connection never loses the draft.
+const DRAFT_KEY = "tallyo:new-estimate-draft";
+type Draft = { title: string; customerId: string; notes: string; savedAt: number };
+
+function readDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+}
+function writeDraft(d: Draft) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {
+    /* storage full/blocked — the in-memory form still works */
+  }
+}
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 export function NewEstimateForm({
   accountId,
@@ -21,6 +49,23 @@ export function NewEstimateForm({
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // Restore an unsent draft saved on this device.
+  useEffect(() => {
+    const d = readDraft();
+    if (d && (d.title || d.notes)) {
+      setTitle(d.title);
+      setCustomerId(d.customerId);
+      setNotes(d.notes);
+      setRestored(true);
+    }
+  }, []);
+
+  // Mirror to localStorage on every change.
+  useEffect(() => {
+    writeDraft({ title, customerId, notes, savedAt: Date.now() });
+  }, [title, customerId, notes]);
 
   async function onAiDraft() {
     setBusy(true);
@@ -34,9 +79,10 @@ export function NewEstimateForm({
         customerId: customerId || null,
         notes: notes.trim(),
       });
+      clearDraft();
       router.push(`/estimates/${res.estimateId}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Draft failed");
+      setError(`${e instanceof Error ? e.message : "Draft failed"} — your notes are saved on this device.`);
       setBusy(false);
     }
   }
@@ -49,9 +95,10 @@ export function NewEstimateForm({
       fd.set("title", title.trim() || "Untitled estimate");
       if (customerId) fd.set("customerId", customerId);
       const res = await createEmptyEstimateAction(fd);
+      clearDraft();
       router.push(`/estimates/${res.estimateId}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create estimate");
+      setError(`${e instanceof Error ? e.message : "Could not create estimate"} — your draft is saved on this device.`);
       setBusy(false);
     }
   }
@@ -100,6 +147,11 @@ export function NewEstimateForm({
         <p className="mt-1 text-xs text-slate-500">
           The AI drafts line items from your notes and prices them from your price book. You review everything
           before sending — it never invents prices.
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          {restored
+            ? "Restored your unsent draft from this device."
+            : "Saved on this device as you type — a failed save never loses your draft."}
         </p>
       </div>
 

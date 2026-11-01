@@ -1,11 +1,14 @@
 import { admin } from "@/lib/dal/supabase/admin";
 import * as accountsService from "@/lib/services/accounts.service";
+import * as invoicesService from "@/lib/services/invoices.service";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Daily keep-alive so the FREE Supabase project is not paused after 7 idle
- * days. Development phase only — Pro projects never pause.
+ * Daily cron (Vercel Hobby allows one invocation per day, so this route does
+ * both jobs): keeps the FREE Supabase project awake after 7 idle days, and
+ * sends overdue-invoice reminder emails. Development phase only for the
+ * keep-alive part — Pro projects never pause.
  * Entry point -> API route -> service -> repository (no direct DB access here).
  */
 export async function GET(req: Request) {
@@ -14,7 +17,13 @@ export async function GET(req: Request) {
   }
   try {
     await accountsService.ping(admin());
-    return Response.json({ ok: true });
+    let reminders = 0;
+    try {
+      reminders = await invoicesService.sendDueReminders(admin());
+    } catch (e) {
+      console.error("[cron] invoice reminders failed", e);
+    }
+    return Response.json({ ok: true, reminders });
   } catch {
     return Response.json({ ok: false }, { status: 500 });
   }

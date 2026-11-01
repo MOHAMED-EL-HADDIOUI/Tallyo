@@ -23,6 +23,26 @@ export async function sendProposalEmail(input: {
   });
 }
 
+export async function sendInvoiceReminder(input: {
+  to: string;
+  accountName: string;
+  invoiceNumber: string;
+  title: string;
+  totalCents: number;
+  currency: string;
+  dueDate: string | null;
+}): Promise<void> {
+  const total = formatCents(input.totalCents, input.currency);
+  const due = input.dueDate ? `was due on <strong>${escapeHtml(input.dueDate)}</strong>` : "is outstanding";
+  await sendEmail({
+    to: input.to,
+    subject: `Payment reminder: invoice ${input.invoiceNumber} from ${input.accountName}`,
+    html: `<p>Hi,</p>
+<p>Friendly reminder that invoice <strong>${escapeHtml(input.invoiceNumber)}</strong> for <strong>${escapeHtml(input.title)}</strong> (total: <strong>${escapeHtml(total)}</strong>) ${due}.</p>
+<p>Please arrange payment at your convenience. Thank you!</p>`,
+  });
+}
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")

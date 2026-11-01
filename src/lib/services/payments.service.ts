@@ -6,6 +6,7 @@ import * as proposalsRepo from "@/lib/dal/proposals.repo";
 import * as accountsRepo from "@/lib/dal/accounts.repo";
 import * as auditRepo from "@/lib/dal/audit.repo";
 import { constructEvent, getStripe } from "@/lib/infra/stripe";
+import { track } from "@/lib/infra/analytics";
 import { badRequest, notFound, upstream } from "./errors";
 
 /**
@@ -52,6 +53,9 @@ export async function handleStripeWebhook(
           action: "invoice_payment_received",
           diff: { amount_cents: session.amount_total, status },
         });
+        if (status === "paid") {
+          track(account_id, "invoice_paid", { invoice_id, method: "stripe", amount_cents: session.amount_total });
+        }
       }
     }
   }

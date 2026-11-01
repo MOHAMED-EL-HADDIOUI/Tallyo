@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { admin } from "@/lib/dal/supabase/admin";
 import { getRequestContext } from "./context";
 import { unauthorized } from "./errors";
+import { assertWithinLimit } from "./ratelimit";
 
 async function ctxOrThrow() {
   const ctx = await getRequestContext();
@@ -81,7 +82,11 @@ export async function listPhotosView(accountId: string, estimateId: string) {
   return storageService.listPhotos(ctx.client, accountId, estimateId);
 }
 
-/** Public proposal page — token lookup with the secret key, public-safe fields only. */
-export async function getPublicProposalView(token: string) {
+/**
+ * Public proposal page — token lookup with the secret key, public-safe fields only.
+ * Rate-limited per client (IP when known, else the token itself): 60 views/min.
+ */
+export async function getPublicProposalView(token: string, clientKey?: string) {
+  assertWithinLimit("proposal:view", clientKey ?? token, 60, 60_000);
   return proposalsService.getPublicProposalView(admin(), token);
 }
