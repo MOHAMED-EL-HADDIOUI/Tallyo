@@ -14,6 +14,11 @@ select count(*) from public.estimates
 select count(*) from public.price_items
   where account_id = '<ACCOUNT_B_UUID>';                     -- MUST return 0
 
+-- user A can append a payment to their OWN account, but not to B's
+-- (insert with account_id = ACCOUNT_B must fail with RLS violation)
+select count(*) from public.payments
+  where account_id = '<ACCOUNT_B_UUID>';                     -- MUST return 0
+
 -- user A cannot write into account B (insert must fail with RLS violation)
 -- insert into public.estimates (account_id, title) values ('<ACCOUNT_B_UUID>', 'x');  -- expect ERROR
 

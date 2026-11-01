@@ -192,6 +192,38 @@ create trigger estimate_lines_lock
 before insert or update or delete on public.estimate_lines
 for each row execute function private.block_line_edits();
 
+-- ============ invoice payment integrity (status cannot bypass payments) ============
+-- An invoice may only become 'paid' when recorded payments cover the total,
+-- and a paid invoice's status is immutable. On insert, only 'unpaid'/'void'
+-- are allowed (no payments can exist yet for a new invoice).
+create or replace function private.enforce_invoice_payment()
+returns trigger language plpgsql set search_path = '' as $$
+declare _paid_cents integer;
+begin
+  if tg_op = 'INSERT' then
+    if new.status in ('paid', 'partial') then
+      raise exception 'new invoice % must start unpaid/void, not %', new.id, new.status;
+    end if;
+  else
+    if new.status = 'paid' and old.status <> 'paid' then
+      select coalesce(sum(amount_cents), 0) into _paid_cents
+        from public.payments
+       where invoice_id = new.id and account_id = new.account_id;
+      if _paid_cents < new.total_cents then
+        raise exception 'invoice % cannot be marked paid: payments % < total %', new.id, _paid_cents, new.total_cents;
+      end if;
+    end if;
+    if old.status = 'paid' and new.status <> 'paid' then
+      raise exception 'paid invoices are immutable (cannot change status to %)', new.status;
+    end if;
+  end if;
+  return new;
+end $$;
+
+create trigger invoices_paid_integrity
+before insert or update on public.invoices
+for each row execute function private.enforce_invoice_payment();
+
 -- ============ account creation (the only way to create a tenant) ============
 create or replace function public.create_account(_name text, _trade text default 'general')
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -232,10 +264,25 @@ begin
   end loop;
 end $$;
 
--- payments: read-only for members (written by the server with the secret key)
+-- payments: members can read and append (manual "mark paid" runs as the user);
+-- the Stripe webhook writes via the secret key, which bypasses RLS.
 alter table public.payments enable row level security;
 create policy payments_select on public.payments for select to authenticated
   using (private.is_member(account_id));
+-- Client-side inserts are MANUAL payments only: Stripe rows are written by the
+-- webhook through the secret key (which bypasses RLS), so method='stripe' can
+-- never be forged from a client. The invoice must belong to the same account.
+create policy payments_insert on public.payments for insert to authenticated
+  with check (
+    private.is_member(account_id)
+    and method = 'manual'
+    and stripe_payment_intent_id is null
+    and exists (
+      select 1 from public.invoices i
+      where i.id = payments.invoice_id
+        and i.account_id = payments.account_id
+    )
+  );
 
 -- audit + AI logs: members can read and append, nobody can edit or delete
 alter table public.audit_events enable row level security;
