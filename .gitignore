@@ -8,3 +8,6 @@ next-env.d.ts
 supabase/.branches/
 supabase/.temp/
 .DS_Store
+# personal Claude Code settings may contain credentials — never track them
+.claude/settings.json
+.claude/settings.local.json
