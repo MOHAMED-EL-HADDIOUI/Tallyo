@@ -23,6 +23,7 @@ import * as proposalsService from "@/lib/services/proposals.service";
 import * as invoicesService from "@/lib/services/invoices.service";
 import * as dashboardService from "@/lib/services/dashboard.service";
 import * as storageService from "@/lib/services/storage.service";
+import * as stripeConnectService from "@/lib/services/stripeConnect.service";
 
 export async function getSessionUser() {
   const ctx = await getRequestContext();
@@ -80,6 +81,11 @@ export async function listInvoicesView(accountId: string) {
 export async function listPhotosView(accountId: string, estimateId: string) {
   const ctx = await ctxOrThrow();
   return storageService.listPhotos(ctx.client, accountId, estimateId);
+}
+
+export async function getDepositStatusView(accountId: string) {
+  const ctx = await ctxOrThrow();
+  return stripeConnectService.getDepositStatus(ctx.client, accountId);
 }
 
 /**

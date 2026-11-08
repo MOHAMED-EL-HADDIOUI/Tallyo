@@ -64,9 +64,10 @@ async function makeUser(admin: SupabaseClient, email: string, password: string) 
 async function main(): Promise<void> {
   const admin = createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  // ---- two tenants ----
-  const userA = await makeUser(admin, "owner-a@e2e.test", "Passw0rd-e2e");
-  const userB = await makeUser(admin, "owner-b@e2e.test", "Passw0rd-e2e");
+  // random suffix so re-runs against the same local DB don't collide on emails
+  const run = Date.now().toString(36);
+  const userA = await makeUser(admin, `owner-a-${run}@e2e.test`, "Passw0rd-e2e");
+  const userB = await makeUser(admin, `owner-b-${run}@e2e.test`, "Passw0rd-e2e");
   const clientA = userClient(userA.jwt);
   const clientB = userClient(userB.jwt);
 

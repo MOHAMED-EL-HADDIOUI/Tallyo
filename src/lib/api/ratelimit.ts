@@ -18,7 +18,9 @@ export class RateLimitError extends Error {
 }
 
 type Bucket = { count: number; resetAt: number };
-const buckets = new Map<string, Bucket>();
+type Store = Map<string, Bucket>;
+const g = globalThis as typeof globalThis & { __tallyo_rl?: Store };
+const buckets: Store = g.__tallyo_rl ?? (g.__tallyo_rl = new Map());
 
 let lastSweep = 0;
 function sweep(now: number): void {

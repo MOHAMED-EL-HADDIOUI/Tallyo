@@ -12,6 +12,8 @@ export class ServiceError extends Error {
 }
 
 export const badRequest = (msg: string) => new ServiceError(400, "bad_request", msg);
+export const unauthorized = (msg = "Unauthorized") => new ServiceError(401, "unauthorized", msg);
+export const forbidden = (msg = "Forbidden") => new ServiceError(403, "forbidden", msg);
 export const notFound = (msg = "Not found") => new ServiceError(404, "not_found", msg);
 export const conflict = (msg: string) => new ServiceError(409, "conflict", msg);
 export const tooManyRequests = (msg: string) => new ServiceError(429, "rate_limited", msg);

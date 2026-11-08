@@ -8,6 +8,7 @@ import * as auditRepo from "@/lib/dal/audit.repo";
 import { constructEvent, getStripe } from "@/lib/infra/stripe";
 import { track } from "@/lib/infra/analytics";
 import { badRequest, notFound, upstream } from "./errors";
+import * as stripeConnectService from "./stripeConnect.service";
 
 /**
  * Stripe webhook processing. Signature verified, idempotent via the unique
@@ -30,13 +31,14 @@ export async function handleStripeWebhook(
     const { account_id, invoice_id } = session.metadata ?? {};
     if (account_id && invoice_id && session.payment_intent) {
       const invoice = await invoicesRepo.getInvoiceByIdAdmin(adminClient, invoice_id);
-      if (invoice) {
-        await paymentsRepo.recordStripePayment(adminClient, {
+      if (invoice && invoice.account_id === account_id) {
+        const outcome = await paymentsRepo.recordStripePayment(adminClient, {
           account_id,
           invoice_id,
           amount_cents: session.amount_total ?? 0,
           stripe_payment_intent_id: String(session.payment_intent),
         });
+        if (outcome === "duplicate") return { received: true };
         const payments = await paymentsRepo.listPaymentsForInvoice(adminClient, account_id, invoice_id);
         const paid = payments.reduce((s, p) => s + p.amount_cents, 0);
         const status = paid >= invoice.total_cents ? "paid" : "partial";
@@ -58,6 +60,10 @@ export async function handleStripeWebhook(
         }
       }
     }
+  }
+  if (event.type === "account.updated") {
+    const acct = event.data.object as Stripe.Account;
+    if (acct.id) await stripeConnectService.handleAccountUpdated(adminClient, acct.id);
   }
   return { received: true };
 }

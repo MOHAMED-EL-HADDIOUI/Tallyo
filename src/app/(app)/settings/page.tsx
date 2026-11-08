@@ -1,16 +1,32 @@
-import { requireAccountView } from "@/lib/api/server";
+import { requireAccountView, getDepositStatusView } from "@/lib/api/server";
 import { TRADES } from "@/lib/contracts";
-import { updateAccountAction } from "./actions";
+import { startStripeOnboardingAction, updateAccountAction } from "./actions";
 import { bpsToPct } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ stripe?: string }>;
+}) {
   const account = await requireAccountView();
+  const sp = await searchParams;
+  const deposit = await getDepositStatusView(account.id);
 
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+      {sp.stripe === "return" ? (
+        <p className="rounded-lg bg-emerald-50 p-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          Stripe onboarding returned. Status below reflects your connected account.
+        </p>
+      ) : null}
+      {sp.stripe === "refresh" ? (
+        <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          Stripe onboarding was not completed. Try again when ready.
+        </p>
+      ) : null}
       <form
         action={updateAccountAction}
         className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
@@ -72,6 +88,28 @@ export default async function SettingsPage() {
           Save settings
         </button>
       </form>
+      <section className="space-y-2 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+        <h2 className="text-sm font-semibold">Online deposits (Stripe Connect)</h2>
+        {!deposit.configured ? (
+          <p className="text-sm text-slate-500">Set <code>STRIPE_SECRET_KEY</code> to enable deposit checkout.</p>
+        ) : deposit.chargesEnabled ? (
+          <p className="text-sm text-emerald-700 dark:text-emerald-400">Connected and ready to accept deposits.</p>
+        ) : (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {deposit.connected ? "Onboarding incomplete." : "Not connected."} Connect a Stripe Express account to collect deposits on proposals.
+          </p>
+        )}
+        {deposit.configured && (account.role === "owner" || account.role === "admin") ? (
+          <form action={startStripeOnboardingAction}>
+            <button
+              type="submit"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900"
+            >
+              {deposit.connected ? "Continue Stripe onboarding" : "Connect Stripe"}
+            </button>
+          </form>
+        ) : null}
+      </section>
       <p className="text-xs text-slate-500">
         Role: {account.role}. Free-tier note: upgrade Vercel and Supabase to Pro before charging customers.
       </p>

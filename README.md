@@ -100,12 +100,13 @@ npm run evals                                # AI golden-set evals (needs evals/
 - [x] `auth.getUser()` on every authenticated route/action
 - [x] Zod validation on all inputs; AI output validated + ID allow-listed
 - [x] Proposal route: 192-bit token, expiry, in-memory rate limiting (`src/lib/api/ratelimit.ts`), no internal fields
-- [x] Stripe webhook: signature verified, idempotent (`stripe_payment_intent_id` unique)
+- [x] Stripe webhook: signature verified, idempotent (`stripe_payment_intent_id` unique), metadata/account check
+- [x] Stripe Connect Express onboarding (Settings, owner/admin); deposits enabled only with connected account
 - [x] Security headers incl. CSP in `next.config.ts`; private storage bucket + signed URLs
-- [x] Per-account AI quota (`AI_DAILY_LIMIT_PER_ACCOUNT`)
+- [x] Per-account AI quota (`AI_DAILY_LIMIT_PER_ACCOUNT`) + API burst limit
 - [x] Dependabot (`.github/dependabot.yml`) + `npm audit` in CI · [ ] 2FA on GitHub/Vercel/Supabase/Stripe/registrar (manual, per account)
 - [x] PWA: `public/manifest.webmanifest` + icons + `public/sw.js`; unsent estimate drafts persist in localStorage (`NewEstimateForm`)
-- [ ] Sentry error reporting (needs a DSN — wire `@sentry/nextjs` when you create the project)
+- [x] Sentry wired (`@sentry/nextjs`, env-gated DSN; source maps only with `SENTRY_AUTH_TOKEN`) · [ ] set DSN in env (manual)
 
 ## Testing RLS isolation (before any customer data)
 

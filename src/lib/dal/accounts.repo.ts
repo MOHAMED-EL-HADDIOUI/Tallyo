@@ -70,6 +70,18 @@ export type AccountPatch = {
   default_deposit_pct?: number;
 };
 
+export async function setStripeAccountId(
+  client: SupabaseClient,
+  accountId: string,
+  stripeAccountId: string | null
+): Promise<void> {
+  const { error } = await client
+    .from("accounts")
+    .update({ stripe_account_id: stripeAccountId })
+    .eq("id", accountId);
+  if (error) throw dalError("stripe account update failed", error);
+}
+
 export async function updateAccount(
   client: SupabaseClient,
   accountId: string,

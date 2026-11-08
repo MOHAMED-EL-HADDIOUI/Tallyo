@@ -27,6 +27,16 @@ export async function getPublicProposalView(
   const account = await accountsRepo.getAccount(adminClient, proposal.account_id);
   const expired = !!proposal.expires_at && new Date(proposal.expires_at) < new Date();
   const depositCents = Math.round((estimate.total_cents * estimate.deposit_pct) / 100);
+  let depositCheckoutEnabled = false;
+  if (process.env.STRIPE_SECRET_KEY && account?.stripe_account_id) {
+    try {
+      const stripe = (await import("@/lib/infra/stripe")).getStripe();
+      const sa = await stripe.accounts.retrieve(account.stripe_account_id);
+      depositCheckoutEnabled = !("deleted" in sa && sa.deleted) && Boolean((sa as { charges_enabled?: boolean }).charges_enabled);
+    } catch {
+      depositCheckoutEnabled = false;
+    }
+  }
 
   return {
     found: true,
@@ -51,6 +61,6 @@ export async function getPublicProposalView(
     acceptedAt: proposal.accepted_at,
     acceptedName: proposal.accepted_name,
     proposalUrl: `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/p/${token}`,
-    depositCheckoutEnabled: Boolean(process.env.STRIPE_SECRET_KEY && account?.stripe_account_id),
+    depositCheckoutEnabled,
   };
 }
