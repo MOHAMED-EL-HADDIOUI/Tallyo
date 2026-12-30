@@ -214,6 +214,8 @@ Security controls implemented in the codebase include:
 - Security headers including CSP, private storage with signed URLs, and per-account AI quotas.
 - Automated dependency audit in GitHub Actions.
 
+**Latest README-triggered CI result (30 December 2026):** the workflow stopped at `npm audit --audit-level=high`, which reported 15 advisories (2 critical and 13 moderate), including a Vite development-server advisory. Lint, typecheck, Vitest, and the production build were skipped after the audit failure. Some findings are in development-tool dependencies; inspect the complete dependency paths and remediate deliberately rather than applying breaking upgrades blindly.
+
 Run the documented two-account RLS integration check before using customer data. Database policies should be reviewed in the target Supabase project, not inferred only from local tests.
 
 ## Product and release boundaries
